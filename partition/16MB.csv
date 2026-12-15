@@ -1,6 +1,6 @@
 # Name,	    Type,	SubType,	Offset,	    Size,	Flags
 nvs,	    data,	nvs,	    0x9000,	    20k,	
 otadata,	data,	ota,	    0xe000,	    8k,	
-app0,	    app,	ota_0,	    0x10000,	1M,	
-littlefs,	data,	littlefs,	0x110000,	15232k,	
+app0,	    app,	ota_0,	    0x10000,	2M,	
+littlefs,	data,	littlefs,	0x210000,	14208k,	
 coredump,	data,	coredump,	0xff0000,	64k,	

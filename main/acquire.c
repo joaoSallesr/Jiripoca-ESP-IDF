@@ -43,13 +43,53 @@ static void pack_send_data(const data_t *data, send_t *send_data) {
     send_data->voltage         = data->voltage;
 }
 
+/* PRE-LAUNCH RING BUFFER
+ * Holds the last B4_BUFFER_SIZE IDLE samples (~5 s at ~125 samples/s: ICM 100 Hz + BMP 20 Hz + GPS 5 Hz).
+ * Written only while IDLE; read (not consumed) by both the SD and LittleFS tasks after landing,
+ * so both log files get the same pre-launch data. */
+#define B4_BUFFER_SIZE 650
+
+static save_t       b4_buf[B4_BUFFER_SIZE];
+static uint32_t     b4_head = 0; // Next write position
+static uint32_t     b4_len  = 0; // Valid samples
+static portMUX_TYPE b4_lock = portMUX_INITIALIZER_UNLOCKED;
+
+static void b4_push(const save_t *s) {
+    portENTER_CRITICAL(&b4_lock);
+    memcpy(&b4_buf[b4_head], s, sizeof(save_t));
+    b4_head = (b4_head + 1) % B4_BUFFER_SIZE;
+    if (b4_len < B4_BUFFER_SIZE)
+        b4_len++;
+    portEXIT_CRITICAL(&b4_lock);
+}
+
+uint32_t b4_count(void) {
+    portENTER_CRITICAL(&b4_lock);
+    uint32_t n = b4_len;
+    portEXIT_CRITICAL(&b4_lock);
+    return n;
+}
+
+// i = 0 is the oldest sample
+bool b4_get(uint32_t i, save_t *out) {
+    bool ok = false;
+    portENTER_CRITICAL(&b4_lock);
+    if (i < b4_len) {
+        uint32_t idx = (b4_head + B4_BUFFER_SIZE - b4_len + i) % B4_BUFFER_SIZE;
+        memcpy(out, &b4_buf[idx], sizeof(save_t));
+        ok = true;
+    }
+    portEXIT_CRITICAL(&b4_lock);
+    return ok;
+}
+
 // Sends data to SD card, LittleFS and LoRa queues
 void send_queues(const data_t *data) {
     // Pre-launch idle data
     if (data->flight_state == STATE_IDLE) {
         save_t save_data;
         pack_save_data(data, &save_data);
-        xQueueSend(xB4LaunchQueue, &save_data, 0); // Saved to be dumped at landing
+        b4_push(&save_data); // Saved to be dumped at landing (keeps the last samples before launch)
     } else if (data->flight_state >= STATE_BOOST && data->flight_state <= STATE_LANDING) {
         save_t save_data;
         pack_save_data(data, &save_data);

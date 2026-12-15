@@ -7,11 +7,15 @@ static const char *TAG_FLIGHT = "Flight";
 
 #define TRANSITION_THRESHOLD_MS 150 // Time threshold for state transitions in ms (e.g. boost to coast, deploy drogue, etc.)
 
-#define BOOST_THRESHOLD_ACC  (2 * G) // Vertical acceleration threshold to detect boost phase in m/s²
-#define COAST_THRESHOLD_ACC  (2 * G) // Vertical acceleration threshold to enter coast phase in m/s²
-#define DROGUE_THRESHOLD_VEL 0.5f    // Vertical velocity threshold to deploy drogue in m/s
-#define MAIN_THRESHOLD_ALT   450     // Altitude above initial to deploy main in meters
-#define LANDING_THRESHOLD_S  10      // Time threshold to prepare for landing in seconds
+// #define BOOST_THRESHOLD_ACC  (2 * G) // Vertical acceleration threshold to detect boost phase in m/s²
+// #define COAST_THRESHOLD_ACC  (2 * G) // Vertical acceleration threshold to enter coast phase in m/s²
+#define DROGUE_THRESHOLD_VEL 0.5f // Vertical velocity threshold to deploy drogue in m/s
+// #define MAIN_THRESHOLD_ALT   450  // Altitude above initial to deploy main in meters
+#define LANDING_THRESHOLD_S 10 // Time threshold to prepare for landing in seconds
+
+#define BOOST_THRESHOLD_ACC (0.3f * G) // Benchmark
+#define COAST_THRESHOLD_ACC (0.1f * G) // Benchmark
+#define MAIN_THRESHOLD_ALT  0.7f       // Benchmark
 
 static uint32_t db_boost, db_coast, db_drogue, db_main, db_landing, db_landed = 0;
 
@@ -100,7 +104,7 @@ static void drogue_check(float vertical_vel, float current_alt, float apogee, ui
         return; // desabilitar deployment
 
     // Checks if absolute vertical velocity is less than Drogue activation threshold
-    if (fabsf(vertical_vel) < DROGUE_THRESHOLD_VEL) {
+    if (vertical_vel < DROGUE_THRESHOLD_VEL) {
         // If data holds, checks current altitude relative to apogee and fire pyro
         if (debounce_check(current_time, &db_drogue) && current_alt < apogee) {
             fire_pyro_channel(&pyro_drogue, PYRO_PULSE_MS);

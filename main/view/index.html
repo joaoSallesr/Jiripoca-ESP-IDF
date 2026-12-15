@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jiripoca · Visualização</title>
+<style>
+:root{
+  --bg:#0f1216;--panel:#171b21;--panel2:#1e232b;--line:#2a313b;--text:#e6e9ee;--mute:#8b95a3;
+  --accent:#4ea1ff;--ok:#3ecf8e;--warn:#f5b84b;--bad:#ff5d5d;--radius:10px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(15,18,22,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.3px}
+.brand small{color:var(--mute);font-weight:400;margin-left:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.chip{font:12px var(--mono);color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:2px 9px}
+main{max-width:1280px;margin:0 auto;padding:16px;display:grid;gap:16px}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.card>h2{margin:0;font-size:14px;font-weight:600;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card>h2 .sp{flex:1}
+.muted{color:var(--mute)}
+.mono{font-family:var(--mono)}
+button,.btn{font:inherit;font-size:13px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+button:hover,.btn:hover{border-color:#3a4452;background:#232a33}
+button.primary{background:#1d3a5c;border-color:#2c5687}
+button.danger,.btn.danger{color:#ffb4b4;border-color:#5a2b2b;background:#2a1a1c}
+button:disabled{opacity:.5;cursor:default}
+.storage{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0}
+.store{padding:14px;border-right:1px solid var(--line)}
+.store:last-child{border-right:0}
+.store h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--bad);display:inline-block}
+.dot.on{background:var(--ok)}
+.meter{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:6px 0}
+.meter>i{display:block;height:100%;background:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:500;background:var(--panel);position:sticky;top:0}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+tr.sel td{background:#1b2a3d}
+tbody tr:hover td{background:#1a1f26}
+.badge{font-size:11px;border-radius:5px;padding:1px 6px;border:1px solid var(--line);color:var(--mute)}
+.badge.ok{color:var(--ok);border-color:#24533f}
+.badge.warn{color:var(--warn);border-color:#5b4a22}
+.badge.bad{color:var(--bad);border-color:#5a2b2b}
+.fsname{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
+.empty{padding:18px 14px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line)}
+.stat{background:var(--panel);padding:10px 14px}
+.stat b{display:block;font:600 17px var(--mono)}
+.stat span{font-size:12px;color:var(--mute)}
+.events{padding:10px 14px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:1px;background:var(--line)}
+@media (max-width:520px){.charts{grid-template-columns:1fr}}
+.chart{background:var(--panel);padding:10px 12px 6px;position:relative}
+.chart h4{margin:0 0 4px;font-size:12px;font-weight:600;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chart h4 .lg{font-weight:400;color:var(--mute);display:inline-flex;align-items:center;gap:4px}
+.chart h4 .lg i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.chart canvas{width:100%;height:210px;display:block;touch-action:pan-y;cursor:crosshair}
+.legend-states{display:flex;gap:10px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.legend-states i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tip{position:fixed;pointer-events:none;z-index:20;background:#0b0e12;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:12px var(--mono);display:none;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:280px}
+.pager{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pager input{width:80px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px 6px;font:13px var(--mono)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#22303f;border:1px solid #33475e;border-radius:8px;padding:9px 14px;display:none;z-index:30;max-width:90vw}
+#toast.err{background:#3a1d1f;border-color:#6a2f33}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--mute);border-top-color:transparent;border-radius:50%;animation:s 0.8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.hide{display:none!important}
+.gps{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Jiripoca<small>modo de visualização</small></div>
+    <div class="chips" id="chips"></div>
+    <button id="btnRefresh" title="Atualizar lista">↻ Atualizar</button>
+    <button class="danger" id="btnReboot" title="Reinicia a placa. Sem segurar BOOT, ela entra em modo voo.">Reiniciar em modo voo</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Armazenamento</h2>
+    <div class="storage">
+      <div class="store" id="st-sd"></div>
+      <div class="store" id="st-lfs"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Arquivos <span class="sp"></span><span class="muted" id="filesInfo"></span></h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Local</th><th>Arquivo</th><th class="num">Tamanho</th><th class="num">Amostras</th>
+          <th class="num">Duração</th><th>Formato</th><th>Ações</th>
+        </tr></thead>
+        <tbody id="files"><tr><td colspan="7" class="empty"><span class="spin"></span> carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card hide" id="viewer">
+    <h2>
+      <span id="vTitle">—</span>
+      <span class="sp"></span>
+      <span class="muted" id="vZoom"></span>
+      <button id="btnZoomReset" class="hide">Desfazer zoom</button>
+      <a class="btn" id="vCsv">⬇ CSV</a>
+      <a class="btn" id="vCsvRaw">⬇ CSV bruto</a>
+      <a class="btn" id="vBin">⬇ .bin</a>
+    </h2>
+    <div class="stats" id="vStats"></div>
+    <div class="events" id="vEvents"></div>
+    <div class="gps hide" id="vGps"></div>
+    <div class="charts" id="charts"></div>
+    <div class="legend-states" id="stateLegend"></div>
+    <div class="muted" style="padding:0 14px 10px;font-size:12px">Arraste horizontalmente sobre um gráfico para dar zoom (os dados do trecho são buscados em resolução maior). Toque/passe o mouse para ver os valores.</div>
+  </section>
+
+  <section class="card hide" id="tableCard">
+    <h2>Tabela de amostras <span class="sp"></span><span class="muted" id="tInfo"></span></h2>
+    <div class="tablewrap" style="max-height:520px">
+      <table>
+        <thead><tr id="tHead"></tr></thead>
+        <tbody id="tBody"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button id="pFirst">«</button><button id="pPrev">‹ Anterior</button>
+      <span class="muted">página</span><input id="pInput" type="number" min="1"><span class="muted" id="pTotal"></span>
+      <button id="pNext">Próxima ›</button><button id="pLast">»</button>
+      <span class="sp" style="flex:1"></span>
+      <label class="muted">linhas <select id="pSize" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px">
+        <option>100</option><option selected>250</option><option>500</option><option>1000</option></select></label>
+    </div>
+  </section>
+</main>
+
+<div class="tip" id="tip"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- constants ---------- */
+const STATES = ["IDLE","BOOST","COAST","DROGUE","MAIN","LANDING","LANDED","FATAL"];
+const STATE_COLORS = ["#4a5563","#ff8a3d","#f5d04b","#4ea1ff","#b07cff","#3ad0c4","#3ecf8e","#ff5d5d"];
+// JSON row columns (see fmt_row in view.c)
+const C = {t:0,st:1,p:2,lat:3,lon:4,galt:5,gvz:6,ax:7,ay:8,az:9,gx:10,gy:11,gz:12,mx:13,my:14,mz:15,v:16,sacc:17,fix:18};
+const COLS = [
+  ["time_ms","t (ms)"],["state","Estado"],["pressure","Pressão (Pa)"],["lat","Lat (°)"],["lon","Lon (°)"],
+  ["galt","Alt GPS (m)"],["gvz","Vz GPS (m/s)"],["ax","ax (g)"],["ay","ay (g)"],["az","az (g)"],
+  ["gx","gx (°/s)"],["gy","gy (°/s)"],["gz","gz (°/s)"],["mx","mx (µT)"],["my","my (µT)"],["mz","mz (µT)"],
+  ["v","Tensão (V)"],["sacc","sAcc (m/s)"],["fix","Fix"]
+];
+const CHART_POINTS = 1500;
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const el = (tag, attrs={}, html="") => { const e=document.createElement(tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(html) e.innerHTML=html; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtBytes = b => b<1024? b+" B" : b<1048576? (b/1024).toFixed(1)+" KB" : b<1073741824? (b/1048576).toFixed(2)+" MB" : (b/1073741824).toFixed(2)+" GB";
+const fmtDur = ms => { if(ms==null||!isFinite(ms)) return "—"; const s=ms/1000; if(s<60) return s.toFixed(1)+" s"; const r=Math.round(s); return Math.floor(r/60)+" min "+String(r%60).padStart(2,"0")+" s"; };
+const fmtN = (v,d=2) => (v==null||!isFinite(v)) ? "—" : Number(v).toFixed(d);
+const fsLabel = fs => fs==="sd" ? "SD" : "Flash";
+const q = (fs,f) => "fs="+encodeURIComponent(fs)+"&f="+encodeURIComponent(f);
+
+function toast(msg, err=false, ms=3500){
+  const t=$("#toast"); t.textContent=msg; t.className=err?"err":""; t.style.display="block";
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display="none", ms);
+}
+async function api(path, opts={}){
+  const r = await fetch(path, opts);
+  let j=null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok || (j && j.ok===false)) throw new Error((j && j.error) || ("HTTP "+r.status));
+  return j;
+}
+
+/* ---------- status / storage ---------- */
+let status = null;
+async function loadStatus(){
+  try{
+    status = await api("/api/status");
+  }catch(e){ toast("Falha ao ler status: "+e.message, true); return; }
+  const s=status;
+  $("#chips").innerHTML = [
+    "📶 "+esc(s.ssid)+" · "+s.stations+" conectado(s)",
+    "fw "+esc(s.version),
+    "IDF "+esc(s.idf),
+    "build "+esc(s.build),
+    "ligado há "+fmtDur(s.uptime_s*1000),
+    "heap "+fmtBytes(s.heap_free),
+  ].map(c=>'<span class="chip">'+c+"</span>").join("");
+
+  const sd=s.sd, lf=s.lfs;
+  const sdUsed = sd.total - sd.free;
+  $("#st-sd").innerHTML =
+    '<h3><span class="dot '+(sd.mounted?"on":"")+'"></span>Cartão SD <span class="muted mono">/sdcard</span></h3>'+
+    (sd.mounted
+      ? '<div class="meter"><i style="width:'+(sd.total? (100*sdUsed/sd.total).toFixed(1):0)+'%"></i></div>'+
+        '<div class="muted mono">'+fmtBytes(sdUsed)+" / "+fmtBytes(sd.total)+" usados · próximo: flight"+s.counters.sd+".bin</div>"
+      : '<div class="muted">Não montado. Verifique se o cartão está inserido.</div>')+
+    '<div class="row"><button id="bRemount">⟳ Remontar SD</button>'+
+    (sd.mounted?'<button class="danger" data-format="sd">Formatar SD…</button>':"")+"</div>";
+
+  $("#st-lfs").innerHTML =
+    '<h3><span class="dot '+(lf.mounted?"on":"")+'"></span>Flash interna (LittleFS) <span class="muted mono">/littlefs</span></h3>'+
+    (lf.mounted
+      ? '<div class="meter"><i style="width:'+(lf.total?(100*lf.used/lf.total).toFixed(1):0)+'%"></i></div>'+
+        '<div class="muted mono">'+fmtBytes(lf.used)+" / "+fmtBytes(lf.total)+" usados · próximo: flight"+s.counters.lfs+".bin</div>"
+      : '<div class="muted">Não montado.</div>')+
+    '<div class="row"><button class="danger" data-format="lfs">Formatar flash…</button></div>';
+
+  $("#bRemount").onclick = async () => {
+    try{ await api("/api/remount",{method:"POST"}); toast("SD remontado"); }catch(e){ toast("Falha: "+e.message,true); }
+    refresh();
+  };
+  document.querySelectorAll("[data-format]").forEach(b => b.onclick = () => formatFs(b.dataset.format));
+}
+
+async function formatFs(fs){
+  const name = fsLabel(fs);
+  const v = prompt("ATENÇÃO: isso apaga TODOS os arquivos da "+name+" e zera o contador de arquivos.\n\nDigite FORMATAR para confirmar:");
+  if(v===null) return;
+  if(v!=="FORMATAR"){ toast("Confirmação incorreta, nada foi feito.", true); return; }
+  toast("Formatando "+name+"… (pode levar alguns segundos)", false, 20000);
+  try{ await api("/api/format?fs="+fs+"&confirm=FORMATAR",{method:"POST"}); toast(name+" formatado."); }
+  catch(e){ toast("Falha ao formatar: "+e.message, true); }
+  if(current && current.fs===fs) closeViewer();
+  refresh();
+}
+
+/* ---------- file list ---------- */
+let files = [];
+async function loadFiles(){
+  let j;
+  try{ j = await api("/api/files"); }
+  catch(e){ $("#files").innerHTML='<tr><td colspan="7" class="empty">Falha ao listar: '+esc(e.message)+"</td></tr>"; return; }
+  files = [];
+  for(const fs of ["sd","lfs"]) for(const f of (j[fs].files||[])) files.push(Object.assign({fs},f));
+  const num = n => { const m=String(n.name).match(/(\d+)/); return m?+m[1]:-1; };
+  files.sort((a,b)=> a.fs===b.fs ? num(b)-num(a) || a.name.localeCompare(b.name) : (a.fs==="sd"?-1:1));
+
+  $("#filesInfo").textContent = files.length+" arquivo(s)";
+  const tb=$("#files"); tb.innerHTML="";
+  if(!files.length){ tb.innerHTML='<tr><td colspan="7" class="empty">Nenhum arquivo encontrado.</td></tr>'; return; }
+
+  for(const f of files){
+    const tr=el("tr");
+    if(current && current.fs===f.fs && current.name===f.name) tr.className="sel";
+    let badge;
+    if(!f.log) badge='<span class="badge">outro</span>';
+    else if(!f.compatible) badge='<span class="badge bad" title="Tamanho de amostra diferente deste firmware">incompatível</span>';
+    else if(f.version===1) badge='<span class="badge warn" title="Arquivo sem cabeçalho (firmware antigo); layout assumido igual ao atual">legado</span>';
+    else if(!f.finalized) badge='<span class="badge warn" title="Arquivo não foi fechado corretamente (ex.: queda de energia). Dados lidos pelo tamanho.">incompleto</span>';
+    else badge='<span class="badge ok">v'+f.version+"</span>";
+    if(f.log && f.b4>0) badge+=' <span class="badge" title="Amostras de pré-lançamento (reordenadas para o início)">pré '+f.b4+"</span>";
+
+    const dur = (f.t0!=null && f.t1!=null) ? fmtDur(f.t1-f.t0) : "—";
+    const canView = f.log && f.compatible && f.samples>0;
+    tr.innerHTML =
+      '<td><span class="fsname">'+fsLabel(f.fs)+"</span></td>"+
+      '<td class="mono">'+esc(f.name)+"</td>"+
+      '<td class="num">'+fmtBytes(f.size)+"</td>"+
+      '<td class="num">'+(f.log? f.samples.toLocaleString("pt-BR"):"—")+"</td>"+
+      '<td class="num">'+dur+"</td>"+
+      "<td>"+badge+"</td>"+
+      '<td style="display:flex;gap:5px">'+
+        (canView? '<button class="primary" data-act="view">Visualizar</button>':"")+
+        (canView? '<a class="btn" href="/api/csv?'+q(f.fs,f.name)+'">CSV</a>':"")+
+        '<a class="btn" href="/api/bin?'+q(f.fs,f.name)+'">'+(f.log?".bin":"Baixar")+'</a>'+
+        '<button class="danger" data-act="del" title="Apagar">🗑</button>'+
+      "</td>";
+    tr.querySelector('[data-act="del"]').onclick = () => delFile(f);
+    const vb = tr.querySelector('[data-act="view"]'); if(vb) vb.onclick = () => openViewer(f);
+    tb.appendChild(tr);
+  }
+}
+
+async function delFile(f){
+  if(!confirm("Apagar "+f.name+" da "+fsLabel(f.fs)+"?\nEssa ação não pode ser desfeita.")) return;
+  try{ await api("/api/delete?"+q(f.fs,f.name),{method:"POST"}); toast(f.name+" apagado."); }
+  catch(e){ toast("Falha ao apagar: "+e.message, true); }
+  if(current && current.fs===f.fs && current.name===f.name) closeViewer();
+  refresh();
+}
+
+async function refresh(){ await loadStatus(); await loadFiles(); }
+
+/* ---------- viewer ---------- */
+let current = null;      // selected file
+let full = null;         // decimated full-file data {rows, idx[], step}
+let view = null;         // data currently plotted (may be zoomed)
+let charts = [];
+let p0 = null;           // ground pressure for baro altitude
+
+function baroAlt(p){ return (p>0 && p0>0) ? 44330*(1-Math.pow(p/p0, 0.190295)) : NaN; }
+
+function closeViewer(){ current=null; $("#viewer").classList.add("hide"); $("#tableCard").classList.add("hide"); }
+
+async function openViewer(f){
+  current = f;
+  document.querySelectorAll("#files tr").forEach(tr=>tr.classList.remove("sel"));
+  loadFiles();
+  $("#viewer").classList.remove("hide");
+  $("#tableCard").classList.remove("hide");
+  $("#vTitle").innerHTML = '<span class="fsname">'+fsLabel(f.fs)+'</span> <span class="mono">'+esc(f.name)+"</span>";
+  $("#vCsv").href = "/api/csv?"+q(f.fs,f.name);
+  $("#vCsvRaw").href = "/api/csv?"+q(f.fs,f.name)+"&raw=1";
+  $("#vBin").href = "/api/bin?"+q(f.fs,f.name);
+  $("#vStats").innerHTML = '<div class="stat"><b><span class="spin"></span></b><span>carregando dados…</span></div>';
+  $("#vEvents").innerHTML = ""; $("#vGps").classList.add("hide");
+  $("#charts").innerHTML = "";
+  $("#viewer").scrollIntoView({behavior:"smooth"});
+
+  try{
+    const j = await api("/api/data?"+q(f.fs,f.name)+"&points="+CHART_POINTS);
+    full = toSeries(j);
+  }catch(e){ $("#vStats").innerHTML='<div class="stat"><b>erro</b><span>'+esc(e.message)+"</span></div>"; return; }
+
+  // Ground pressure: median of the first samples
+  const ps = full.rows.slice(0, 20).map(r=>r[C.p]).filter(p=>p>0).sort((a,b)=>a-b);
+  p0 = ps.length ? ps[Math.floor(ps.length/2)] : null;
+
+  renderSummary(full);
+  buildCharts();
+  setView(full, false);
+  tableGo(0);
+}
+
+function toSeries(j){
+  const rows=j.rows, idx=new Array(rows.length);
+  for(let k=0;k<rows.length;k++) idx[k]=j.start+k*j.step;
+  return {rows, idx, step:j.step, total:j.total, start:j.start, b4:j.b4};
+}
+
+function renderSummary(d){
+  const r=d.rows; if(!r.length){ $("#vStats").innerHTML='<div class="stat"><b>0</b><span>amostras</span></div>'; return; }
+  const t0=r[0][C.t], t1=r[r.length-1][C.t];
+  let maxBaro=-Infinity, maxGps=-Infinity, maxVz=-Infinity, minVz=Infinity, maxA=0, vMin=Infinity, vMax=-Infinity, maxBaroT=null;
+  for(const x of r){
+    const b=baroAlt(x[C.p]); if(b>maxBaro){maxBaro=b; maxBaroT=x[C.t];}
+    if(x[C.fix]>0){ if(x[C.galt]>maxGps) maxGps=x[C.galt]; if(x[C.gvz]>maxVz) maxVz=x[C.gvz]; if(x[C.gvz]<minVz) minVz=x[C.gvz]; }
+    const a=Math.hypot(x[C.ax],x[C.ay],x[C.az]); if(a>maxA) maxA=a;
+    if(x[C.v]>0){ vMin=Math.min(vMin,x[C.v]); vMax=Math.max(vMax,x[C.v]); }
+  }
+  const launch = r.find(x=>x[C.st]>=1); const tL = launch? launch[C.t] : null;
+  const rate = d.total>1 ? (d.total-1)/((t1-t0)/1000) : 0;
+  const items = [
+    [fmtDur(t1-t0),"duração"],
+    [d.total.toLocaleString("pt-BR"),"amostras"+(d.b4? " ("+d.b4+" pré-lanç.)":"")],
+    [fmtN(rate,1)+" Hz","taxa média"],
+    [fmtN(maxBaro,1)+" m","apogeu barométrico*"],
+    [(maxBaroT!=null&&tL!=null)? fmtN((maxBaroT-tL)/1000,1)+" s":"—","apogeu após lançamento*"],
+    [isFinite(maxGps)? fmtN(maxGps,1)+" m":"—","alt. GPS máx."],
+    [isFinite(maxVz)? fmtN(maxVz,1)+" / "+fmtN(minVz,1):"—","Vz GPS máx / mín (m/s)"],
+    [fmtN(maxA,2)+" g","|a| máx.*"],
+    [isFinite(vMin)? fmtN(vMin,1)+"–"+fmtN(vMax,1)+" V":"—","bateria mín–máx"],
+  ];
+  $("#vStats").innerHTML = items.map(([b,s])=>'<div class="stat"><b>'+b+"</b><span>"+s+"</span></div>").join("");
+
+  // State transitions
+  const ev=[]; let prev=-1;
+  for(const x of r){ if(x[C.st]!==prev){ ev.push([x[C.st], x[C.t]]); prev=x[C.st]; } }
+  $("#vEvents").innerHTML = '<span class="muted" style="font-size:12px">Estados:</span>'+ev.map(([s,t])=>
+    '<span class="badge" style="color:'+STATE_COLORS[s]+';border-color:'+STATE_COLORS[s]+'55">'+(STATES[s]||s)+" +"+fmtN((t-t0)/1000,1)+"s</span>").join("")+
+    '<span class="muted" style="font-size:12px;margin-left:auto">* calculado sobre a série reduzida ('+(d.step>1? "1 a cada "+d.step:"completa")+")</span>";
+
+  // Last valid GPS fix (useful for recovery)
+  let last=null; for(let i=r.length-1;i>=0;i--){ const x=r[i]; if(x[C.fix]>0 && (x[C.lat]!==0||x[C.lon]!==0)){ last=x; break; } }
+  const g=$("#vGps");
+  if(last){
+    const ll=last[C.lat].toFixed(7)+","+last[C.lon].toFixed(7);
+    g.innerHTML='📍 Última posição GPS válida: <span class="mono">'+ll+'</span> <span class="muted">(t=+'+fmtN((last[C.t]-t0)/1000,1)+' s, alt '+fmtN(last[C.galt],1)+' m)</span>'+
+      ' <button id="bCopy">Copiar</button> <a class="btn" target="_blank" href="https://www.google.com/maps?q='+ll+'">Abrir no Maps</a>';
+    g.classList.remove("hide");
+    $("#bCopy").onclick=()=>{ (navigator.clipboard? navigator.clipboard.writeText(ll):Promise.reject()).then(()=>toast("Copiado")).catch(()=>prompt("Copie:",ll)); };
+  }
+}
+
+/* ---------- charts ---------- */
+const CHART_DEFS = [
+  {title:"Altitude", unit:"m", series:[
+    {label:"Barométrica (rel.)", color:"#4ea1ff", get:x=>baroAlt(x[C.p])},
+    {label:"GPS", color:"#f5b84b", get:x=>x[C.fix]>0? x[C.galt]:NaN}]},
+  {title:"Velocidade vertical (GPS)", unit:"m/s", series:[
+    {label:"Vz", color:"#3ecf8e", get:x=>x[C.fix]>0? x[C.gvz]:NaN}]},
+  {title:"Aceleração", unit:"g", series:[
+    {label:"x", color:"#ff6b6b", get:x=>x[C.ax]},{label:"y", color:"#3ecf8e", get:x=>x[C.ay]},
+    {label:"z", color:"#4ea1ff", get:x=>x[C.az]},{label:"|a|", color:"#e6e9ee", get:x=>Math.hypot(x[C.ax],x[C.ay],x[C.az])}]},
+  {title:"Giroscópio", unit:"°/s", series:[
+    {label:"x", color:"#ff6b6b", get:x=>x[C.gx]},{label:"y", color:"#3ecf8e", get:x=>x[C.gy]},{label:"z", color:"#4ea1ff", get:x=>x[C.gz]}]},
+  {title:"Magnetômetro", unit:"µT", series:[
+    {label:"x", color:"#ff6b6b", get:x=>x[C.mx]},{label:"y", color:"#3ecf8e", get:x=>x[C.my]},{label:"z", color:"#4ea1ff", get:x=>x[C.mz]}]},
+  {title:"Pressão", unit:"Pa", series:[{label:"p", color:"#b07cff", get:x=>x[C.p]>0? x[C.p]:NaN}]},
+  {title:"Bateria", unit:"V", series:[{label:"V", color:"#f5d04b", get:x=>x[C.v]>0? x[C.v]:NaN}]},
+  {title:"GPS: fix e precisão", unit:"", series:[
+    {label:"fix", color:"#3ecf8e", get:x=>x[C.fix]},{label:"sAcc (m/s)", color:"#ff8a3d", get:x=>x[C.sacc]}]},
+];
+
+let hoverT = null;  // shared hover time (ms)
+
+function niceTicks(min,max,count){
+  if(!isFinite(min)||!isFinite(max)) return [];
+  if(min===max){ min-=1; max+=1; }
+  const span=max-min, step0=span/count, mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  const err=step0/mag, step=(err>=7.5?10:err>=3.5?5:err>=1.5?2:1)*mag;
+  const out=[]; for(let v=Math.ceil(min/step)*step; v<=max+step*1e-9; v+=step) out.push(+v.toFixed(10));
+  return out;
+}
+
+class Chart{
+  constructor(def){
+    this.def=def;
+    this.root=el("div",{class:"chart"});
+    this.root.innerHTML="<h4>"+esc(def.title)+(def.unit? ' <span class="muted">('+esc(def.unit)+")</span>":"")+
+      def.series.map(s=>'<span class="lg"><i style="background:'+s.color+'"></i>'+esc(s.label)+"</span>").join("")+"</h4>";
+    this.cv=el("canvas"); this.root.appendChild(this.cv);
+    this.ctx=this.cv.getContext("2d");
+    this.drag=null;
+    const pos=e=>{ const r=this.cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
+    this.cv.addEventListener("pointermove",e=>{
+      const p=pos(e);
+      if(this.drag){ this.drag.x1=p.x; drawAll(); return; }
+      hoverT=this.xToT(p.x); drawAll(); showTip(e, this);
+    });
+    this.cv.addEventListener("pointerleave",()=>{ if(!this.drag){ hoverT=null; drawAll(); $("#tip").style.display="none"; } });
+    this.cv.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse"&&e.button!==0) return; const p=pos(e); this.drag={x0:p.x,x1:p.x}; this.cv.setPointerCapture(e.pointerId); });
+    this.cv.addEventListener("pointerup",e=>{
+      if(!this.drag) return; const d=this.drag; this.drag=null;
+      if(Math.abs(d.x1-d.x0)>8){ const a=this.xToT(Math.min(d.x0,d.x1)), b=this.xToT(Math.max(d.x0,d.x1)); zoomTo(a,b); }
+      else drawAll();
+    });
+    this.cv.addEventListener("dblclick",()=>zoomReset());
+  }
+  layout(){
+    const dpr=window.devicePixelRatio||1, w=this.cv.clientWidth, h=this.cv.clientHeight;
+    if(this.cv.width!==Math.round(w*dpr)||this.cv.height!==Math.round(h*dpr)){ this.cv.width=Math.round(w*dpr); this.cv.height=Math.round(h*dpr); }
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    this.w=w; this.h=h; this.pl=52; this.pr=8; this.pt=6; this.pb=20;
+  }
+  setData(d){
+    this.d=d;
+    this.ys=this.def.series.map(s=>d.rows.map(s.get));
+    let mn=Infinity,mx=-Infinity;
+    for(const y of this.ys) for(const v of y) if(isFinite(v)){ if(v<mn) mn=v; if(v>mx) mx=v; }
+    if(!isFinite(mn)){ mn=0; mx=1; }
+    const pad=(mx-mn)*0.06||1; this.ymin=mn-pad; this.ymax=mx+pad;
+    this.t0=d.rows.length? d.rows[0][C.t]:0; this.t1=d.rows.length? d.rows[d.rows.length-1][C.t]:1;
+    if(this.t1===this.t0) this.t1=this.t0+1;
+  }
+  xToT(x){ return this.t0+(x-this.pl)/(this.w-this.pl-this.pr)*(this.t1-this.t0); }
+  tToX(t){ return this.pl+(t-this.t0)/(this.t1-this.t0)*(this.w-this.pl-this.pr); }
+  yToY(v){ return this.pt+(1-(v-this.ymin)/(this.ymax-this.ymin))*(this.h-this.pt-this.pb); }
+  draw(){
+    this.layout(); const c=this.ctx, d=this.d; c.clearRect(0,0,this.w,this.h);
+    if(!d||!d.rows.length) return;
+    const r=d.rows, x0=this.pl, x1=this.w-this.pr, y0=this.pt, y1=this.h-this.pb;
+    // state bands
+    let s=0; for(let i=1;i<=r.length;i++){
+      if(i===r.length||r[i][C.st]!==r[s][C.st]){
+        const st=r[s][C.st]; if(st>0){ c.fillStyle=STATE_COLORS[st]+"1f"; const a=this.tToX(r[s][C.t]), b=this.tToX(r[Math.min(i,r.length-1)][C.t]); c.fillRect(a,y0,Math.max(1,b-a),y1-y0); }
+        s=i;
+      }
+    }
+    // grid
+    c.font="11px ui-monospace,Consolas,monospace"; c.fillStyle="#8b95a3"; c.strokeStyle="#252c35"; c.lineWidth=1;
+    for(const v of niceTicks(this.ymin,this.ymax,4)){ const y=Math.round(this.yToY(v))+.5; c.beginPath(); c.moveTo(x0,y); c.lineTo(x1,y); c.stroke(); c.textAlign="right"; c.textBaseline="middle"; c.fillText(Math.abs(v)>=1e6? v.toExponential(2): +v.toFixed(3), x0-5, y); }
+    const ft0=fullT0(), sa=(this.t0-ft0)/1000, sb=(this.t1-ft0)/1000, ts=sb-sa;
+    for(const v of niceTicks(sa,sb,Math.max(2,Math.floor(this.w/90)))){ const x=Math.round(this.tToX(ft0+v*1000))+.5; if(x<x0||x>x1) continue; c.beginPath(); c.moveTo(x,y0); c.lineTo(x,y1); c.stroke(); c.textAlign="center"; c.textBaseline="top"; c.fillText(v.toFixed(ts<2?2:ts<20?1:0)+"s", x, y1+4); }
+    // series
+    c.save(); c.beginPath(); c.rect(x0,y0,x1-x0,y1-y0); c.clip();
+    this.def.series.forEach((sd,k)=>{
+      const ys=this.ys[k]; c.strokeStyle=sd.color; c.lineWidth=1.3; c.beginPath(); let pen=false;
+      for(let i=0;i<r.length;i++){ const v=ys[i]; if(!isFinite(v)){ pen=false; continue; } const X=this.tToX(r[i][C.t]), Y=this.yToY(v); if(pen) c.lineTo(X,Y); else { c.moveTo(X,Y); pen=true; } }
+      c.stroke();
+    });
+    c.restore();
+    // hover line
+    if(hoverT!=null && hoverT>=this.t0 && hoverT<=this.t1){ const x=Math.round(this.tToX(hoverT))+.5; c.strokeStyle="#e6e9ee88"; c.beginPath(); c.moveTo(x,y0); c.lineTo(x,y1); c.stroke(); }
+    // drag selection
+    if(this.drag){ const a=Math.min(this.drag.x0,this.drag.x1), b=Math.max(this.drag.x0,this.drag.x1); c.fillStyle="#4ea1ff33"; c.fillRect(a,y0,b-a,y1-y0); }
+  }
+  nearest(t){ const r=this.d.rows; let lo=0,hi=r.length-1; while(lo<hi){ const m=(lo+hi)>>1; if(r[m][C.t]<t) lo=m+1; else hi=m; } if(lo>0 && Math.abs(r[lo-1][C.t]-t)<Math.abs(r[lo][C.t]-t)) lo--; return lo; }
+}
+
+function fullT0(){ return full&&full.rows.length? full.rows[0][C.t]:0; }
+
+function showTip(e, ch){
+  const tip=$("#tip"); if(!ch.d||!ch.d.rows.length){ tip.style.display="none"; return; }
+  const i=ch.nearest(hoverT), x=ch.d.rows[i];
+  let h='<div class="muted">t = +'+((x[C.t]-fullT0())/1000).toFixed(2)+' s · <span style="color:'+STATE_COLORS[x[C.st]]+'">'+(STATES[x[C.st]]||x[C.st])+"</span></div>";
+  ch.def.series.forEach((s,k)=>{ h+='<div><span style="color:'+s.color+'">■</span> '+esc(s.label)+": "+fmtN(ch.ys[k][i],3)+" "+esc(ch.def.unit)+"</div>"; });
+  h+='<div class="muted">amostra #'+ch.d.idx[i]+"</div>";
+  tip.innerHTML=h; tip.style.display="block";
+  const tw=tip.offsetWidth, th=tip.offsetHeight;
+  let lx=e.clientX+14, ly=e.clientY+14; if(lx+tw>innerWidth-6) lx=e.clientX-tw-14; if(ly+th>innerHeight-6) ly=e.clientY-th-14;
+  tip.style.left=lx+"px"; tip.style.top=ly+"px";
+}
+
+function buildCharts(){
+  const box=$("#charts"); box.innerHTML=""; charts=CHART_DEFS.map(d=>new Chart(d)); charts.forEach(c=>box.appendChild(c.root));
+  $("#stateLegend").innerHTML='<span>Fundo dos gráficos = estado de voo:</span>'+STATES.map((s,i)=>i? '<span><i style="background:'+STATE_COLORS[i]+'"></i>'+s+"</span>":"").join("");
+}
+function drawAll(){ for(const c of charts) c.draw(); }
+function setView(d, zoomed){
+  view=d; charts.forEach(c=>c.setData(d)); drawAll();
+  $("#btnZoomReset").classList.toggle("hide", !zoomed);
+  $("#vZoom").textContent = (zoomed? "zoom · ":"")+(d.step>1? "1 a cada "+d.step+" amostras" : "resolução total");
+}
+window.addEventListener("resize", ()=>drawAll());
+
+async function zoomTo(ta, tb){
+  if(!full||!current) return;
+  // map times to chronological sample indexes using the full decimated series
+  const r=full.rows; let ia=0, ib=r.length-1;
+  while(ia<r.length-1 && r[ia+1][C.t]<=ta) ia++;
+  while(ib>0 && r[ib-1][C.t]>=tb) ib--;
+  const start=full.idx[ia], end=Math.min(full.total-1, full.idx[ib]+full.step);
+  const count=end-start+1; if(count<3) return;
+  const step=Math.max(1, Math.ceil(count/CHART_POINTS));
+  $("#vZoom").innerHTML='<span class="spin"></span> carregando trecho…';
+  try{
+    const j=await api("/api/data?"+q(current.fs,current.name)+"&start="+start+"&count="+count+"&step="+step);
+    hoverT=null; setView(toSeries(j), true);
+    tableGo(Math.floor(start/pageSize()));
+  }catch(e){ toast("Falha no zoom: "+e.message, true); setView(view, view!==full); }
+}
+function zoomReset(){ if(full){ hoverT=null; setView(full,false); } }
+$("#btnZoomReset").onclick=zoomReset;
+
+/* ---------- sample table ---------- */
+let page=0;
+const pageSize=()=>+$("#pSize").value;
+$("#tHead").innerHTML="<th class=\"num\">#</th>"+COLS.map(c=>'<th class="num">'+c[1]+"</th>").join("");
+
+async function tableGo(p){
+  if(!current||!full) return;
+  const pages=Math.max(1,Math.ceil(full.total/pageSize()));
+  page=Math.min(Math.max(0,p),pages-1);
+  $("#pInput").value=page+1; $("#pTotal").textContent="de "+pages;
+  const start=page*pageSize();
+  $("#tInfo").innerHTML='<span class="spin"></span>';
+  try{
+    const j=await api("/api/data?"+q(current.fs,current.name)+"&start="+start+"&count="+pageSize());
+    const t0=fullT0();
+    $("#tBody").innerHTML=j.rows.map((x,k)=>"<tr><td class=\"num muted\">"+(start+k)+"</td>"+x.map((v,i)=>{
+      if(i===C.st) return '<td style="color:'+STATE_COLORS[v]+'">'+(STATES[v]||v)+"</td>";
+      if(i===C.t) return '<td class="num">'+v+' <span class="muted">(+'+((v-t0)/1000).toFixed(2)+"s)</span></td>";
+      return '<td class="num">'+v+"</td>";
+    }).join("")+"</tr>").join("");
+    $("#tInfo").textContent="amostras "+start+"–"+(start+j.rows.length-1)+" de "+j.total;
+  }catch(e){ $("#tInfo").textContent="erro: "+e.message; }
+}
+$("#pFirst").onclick=()=>tableGo(0);
+$("#pPrev").onclick=()=>tableGo(page-1);
+$("#pNext").onclick=()=>tableGo(page+1);
+$("#pLast").onclick=()=>tableGo(1e9);
+$("#pInput").onchange=e=>tableGo((+e.target.value||1)-1);
+$("#pSize").onchange=()=>tableGo(0);
+
+/* ---------- header actions ---------- */
+$("#btnRefresh").onclick=refresh;
+$("#btnReboot").onclick=async()=>{
+  if(!confirm("Reiniciar a placa?\n\nSe o BOOT não for segurado durante a inicialização, ela entra em MODO VOO e a rede Wi-Fi desaparece.")) return;
+  try{ await api("/api/reboot",{method:"POST"}); toast("Reiniciando… a conexão será perdida.", false, 10000); }
+  catch(e){ toast("Falha: "+e.message, true); }
+};
+
+refresh();
+setInterval(loadStatus, 15000);
+</script>
+</body>
+</html>

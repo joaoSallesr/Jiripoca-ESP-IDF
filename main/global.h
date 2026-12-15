@@ -20,11 +20,6 @@ extern QueueHandle_t xEventQueue;
 extern QueueHandle_t xSDQueue;
 extern QueueHandle_t xLittleFSQueue;
 extern QueueHandle_t xLoraQueue;
-extern QueueHandle_t xB4LaunchQueue; // Queue to send data before launch phase
-
-/* RING BUFFER */
-extern RingbufHandle_t xSDRingBuf;
-extern RingbufHandle_t xLFSRingBuf;
 
 /* SEMAPHORE */
 extern SemaphoreHandle_t xI2CSem;
@@ -44,10 +39,23 @@ extern TaskHandle_t xTaskFlightControl;
 /* EVENT HANDLE */
 extern EventGroupHandle_t xInitEventGroup;
 extern EventGroupHandle_t xNVSCounterEventGroup; // NVS counter synchronization
-extern EventGroupHandle_t xFormatEventGroup;     // LittleFS and SD format synchronization
 
 /* BUS HANDLE*/
 extern i2c_master_bus_handle_t bus_handle;
+
+/* SYSTEM / STORAGE */
+esp_err_t   system_spi_bus_init(void);
+const char *flight_state_to_string(flight_state_t state);
+esp_err_t storage_sd_mount(sdmmc_card_t **card, int max_files);
+esp_err_t storage_lfs_mount(void);
+
+/* PRE-LAUNCH BUFFER (acquire.c) */
+uint32_t b4_count(void);
+bool     b4_get(uint32_t i, save_t *out); // i = 0 is the oldest sample
+
+/* VIEW MODE (view/view.c) */
+bool view_mode_requested(void);
+void view_mode_run(void); // Never returns
 
 /* TASKS */
 void task_setup(void *pvParameters);

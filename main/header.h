@@ -16,7 +16,6 @@
 #include <esp_system.h>
 #include <esp_timer.h>
 
-#include "freertos/ringbuf.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/timers.h>
@@ -48,6 +47,11 @@
 
 #define HIGH 1
 #define LOW  0
+
+/* OPERATION MODES */
+// Safety lock: the view mode (Wi-Fi file server) can only be entered if this is 1.
+// With 1, holding BOOT during the boot window (LED blinking fast) enters view mode instead of flight mode.
+#define VIEW_MODE_ALLOWED 1
 
 /* GPIO */
 #define BOOT_GPIO   GPIO_NUM_0
@@ -243,13 +247,39 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint32_t sd_files;
     uint32_t lfs_files;
-    bool     format;
 } file_counter_t;
 
+/* STORAGE */
+#define SD_MOUNT  "/sdcard"
+#define LFS_MOUNT "/littlefs"
+#define LFS_LABEL "littlefs"
+
+/* LOG FILE FORMAT */
+#define FILE_MAGIC_SD        0xABCD1234
+#define FILE_MAGIC_LFS       0xABCD5678
+#define FILE_VERSION         2
+#define FILE_FLAG_FINALIZED  BIT(0) // Header rewritten on close (sample_count / b4_* are valid)
+#define FILE_B4_NONE         UINT32_MAX
+
+/*
+ * @brief Header at the start of every log file (.bin), followed by sample_count * save_t.
+ * @note Written with placeholders on open and rewritten on close. If the file was not closed
+ *       (e.g. power loss), FILE_FLAG_FINALIZED is not set and the number of samples must be
+ *       derived from the file size. Files without this header (legacy, v1) are raw save_t arrays.
+ *       Pre-launch samples (b4 ring buffer, acquire.c) are appended at the end of both files:
+ *       physical order is [flight samples][pre-launch samples], chronological order is the opposite.
+ */
 typedef struct __attribute__((packed)) {
-    uint32_t name_check; // 4 Bytes
-    uint32_t timestamp;  // 4 Bytes
-} file_header_t;         // 8 bytes
+    uint32_t magic;        // FILE_MAGIC_SD / FILE_MAGIC_LFS
+    uint16_t version;      // FILE_VERSION
+    uint16_t header_size;  // sizeof(file_header_t)
+    uint16_t sample_size;  // sizeof(save_t)
+    uint16_t flags;        // FILE_FLAG_*
+    uint32_t timestamp;    // ms since boot when the file was created
+    uint32_t sample_count; // Total samples in file (flight + pre-launch)
+    uint32_t b4_index;     // Physical index of the first pre-launch sample (FILE_B4_NONE if none)
+    uint32_t b4_count;     // Number of pre-launch samples
+} file_header_t;           // 28 bytes
 
 typedef struct __attribute__((packed)) {
     gpio_num_t         gpio;

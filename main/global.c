@@ -18,11 +18,6 @@ QueueHandle_t xEventQueue    = NULL;
 QueueHandle_t xSDQueue       = NULL;
 QueueHandle_t xLittleFSQueue = NULL;
 QueueHandle_t xLoraQueue     = NULL;
-QueueHandle_t xB4LaunchQueue = NULL;
-
-/* RING BUFFER */
-RingbufHandle_t xSDRingBuf  = NULL;
-RingbufHandle_t xLFSRingBuf = NULL;
 
 /* SEMAPHORE */
 SemaphoreHandle_t xI2CSem = NULL;
@@ -37,7 +32,6 @@ portMUX_TYPE xADCMutex = portMUX_INITIALIZER_UNLOCKED;
 /* EVENT HANDLE */
 EventGroupHandle_t xInitEventGroup       = NULL;
 EventGroupHandle_t xNVSCounterEventGroup = NULL;
-EventGroupHandle_t xFormatEventGroup     = NULL;
 
 /* TASK HANDLE */
 TaskHandle_t xTaskLora          = NULL;

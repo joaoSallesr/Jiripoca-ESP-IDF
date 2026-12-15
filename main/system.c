@@ -3,7 +3,6 @@
 static const char *TAG_SYS = "System";
 
 #define SETUP_TIMEOUT_MS 20000
-#define FORMAT_MODE      false
 
 const char *flight_state_to_string(flight_state_t state) {
     switch (state) {
@@ -28,6 +27,20 @@ const char *flight_state_to_string(flight_state_t state) {
     }
 }
 
+// SPI2 bus (SD card), shared by flight and view modes
+esp_err_t system_spi_bus_init(void) {
+    spi_bus_config_t spi_bus_cfg = {
+        .mosi_io_num     = SPI2_MOSI,
+        .miso_io_num     = SPI2_MISO,
+        .sclk_io_num     = SPI2_CLK,
+        .quadwp_io_num   = -1,
+        .quadhd_io_num   = -1,
+        .max_transfer_sz = 4096,
+    };
+
+    return spi_bus_initialize(SPI2_HOST, &spi_bus_cfg, DMA_CHAN);
+}
+
 static esp_err_t setup_peripherals(void) {
     esp_err_t err = ESP_OK;
 
@@ -48,18 +61,8 @@ static esp_err_t setup_peripherals(void) {
         return err;
     }
 
-    /* SPI bus configuration */
-    spi_bus_config_t spi_bus_cfg = {
-        .mosi_io_num     = SPI2_MOSI,
-        .miso_io_num     = SPI2_MISO,
-        .sclk_io_num     = SPI2_CLK,
-        .quadwp_io_num   = -1,
-        .quadhd_io_num   = -1,
-        .max_transfer_sz = 4096,
-    };
-
     /* SPI Bus Initialization */
-    err = spi_bus_initialize(SPI2_HOST, &spi_bus_cfg, DMA_CHAN);
+    err = system_spi_bus_init();
     if (err != ESP_OK) {
         ESP_LOGE(TAG_SYS, "SPI initialization failed: %s", esp_err_to_name(err));
         return err;
@@ -98,8 +101,6 @@ static esp_err_t setup_peripherals(void) {
         return ESP_ERR_INVALID_ARG;
     if (xNVSCounterEventGroup == NULL)
         return ESP_ERR_INVALID_ARG;
-    if (xFormatEventGroup == NULL)
-        return ESP_ERR_INVALID_ARG;
 
     /* Initialization signal  */
     gpio_set_level(LED_GPIO, HIGH);
@@ -111,7 +112,7 @@ static esp_err_t setup_peripherals(void) {
     return err;
 }
 
-static esp_err_t setup_nvs(bool format_mode) {
+static esp_err_t setup_nvs(void) {
     esp_err_t err = nvs_flash_init();
 
     if (err != ESP_OK) {
@@ -140,17 +141,11 @@ static esp_err_t setup_nvs(bool format_mode) {
     nvs_get_u32(nvs_handle, "sd_counter", &sd_num);
     nvs_get_u32(nvs_handle, "lfs_counter", &lfs_num);
 
-    if (format_mode) {
-        sd_num  = 0;
-        lfs_num = 0;
-    }
-
     nvs_close(nvs_handle);
 
     /* Save global file counters */
     file_counter_g.sd_files  = sd_num;
     file_counter_g.lfs_files = lfs_num;
-    file_counter_g.format    = format_mode;
 
     return err;
 }
@@ -208,29 +203,6 @@ static esp_err_t setup_pyro(pyro_channel_t *ch) {
     return err;
 }
 
-static bool check_for_format_mode(void) {
-    if (gpio_get_level(BOOT_GPIO) == LOW) {
-        int64_t time = esp_timer_get_time();
-        while (gpio_get_level(BOOT_GPIO) == LOW) {
-            if (esp_timer_get_time() - time > 5000000LL) {
-                ESP_LOGW("RESET", "Button pressed for 5 seconds. Formatting...");
-                // Signal format mode
-                for (uint32_t i = 0; i < 2; ++i) {
-                    gpio_set_level(LED_GPIO, HIGH);
-                    gpio_set_level(BUZZER_GPIO, HIGH);
-                    vTaskDelay(pdMS_TO_TICKS(150));
-                    gpio_set_level(LED_GPIO, LOW);
-                    gpio_set_level(BUZZER_GPIO, LOW);
-                    vTaskDelay(pdMS_TO_TICKS(150));
-                }
-                return true;
-            }
-            vTaskDelay(10);
-        }
-    }
-    return false;
-}
-
 void task_event_check(void *pvParameters) {
     EventBits_t evt;
 
@@ -254,7 +226,7 @@ void task_setup(void *pvParameters) {
         goto setup_error;
 
     ESP_LOGI(TAG_SYS, "NVS flash init");
-    err = setup_nvs(FORMAT_MODE);
+    err = setup_nvs();
     if (err != ESP_OK)
         goto setup_error;
 
@@ -285,22 +257,7 @@ void task_setup(void *pvParameters) {
         goto setup_error;
     }
 
-    /* Wait for full initialization then wait for format input */
-    const EventBits_t bits_to_wait = EVT_SD_DONE | EVT_LFS_DONE;
-
-    do {
-        bool format_mode = check_for_format_mode();
-        setup_nvs(format_mode);
-        // If format is true, format SD and LittleFS, then restart
-        if (format_mode) {
-            xTaskCreate(task_sd, "SD", configMINIMAL_STACK_SIZE * 8, &file_counter_g, 5, NULL);
-            xTaskCreate(task_lfs, "LittleFS", configMINIMAL_STACK_SIZE * 8, &file_counter_g, 5, NULL);
-            xEventGroupWaitBits(xFormatEventGroup, bits_to_wait, pdTRUE, pdTRUE, portMAX_DELAY);
-            ESP_LOGW(TAG_SYS, "Restarting after format...");
-            esp_restart();
-        }
-        vTaskDelay(pdMS_TO_TICKS(100));
-    } while (gpio_get_level(RBF_GPIO) == LOW); // While not armed
+    // Formatting and file management moved to view mode (see view/view.c)
 
     vTaskDelete(NULL);
 

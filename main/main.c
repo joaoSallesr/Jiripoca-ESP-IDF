@@ -6,25 +6,22 @@ static const char *TAG_MAIN = "Main";
 #define SD_QUEUE_SIZE       80
 #define LITTLEFS_QUEUE_SIZE 80
 #define LORA_QUEUE_SIZE     1   // Overwrite queue
-#define B4LAUNCH_QUEUE_SIZE 650 // Max of 13 samples/s: 650 =~ 5s of flight data
-
-#define SD_RINGBUF_SIZE  4 * 4096
-#define LFS_RINGBUF_SIZE 4 * 4096
 
 void app_main(void) {
     ESP_LOGI(TAG_MAIN, "Starting main application");
     esp_log_level_set("spi_master", ESP_LOG_INFO);
+
+#if VIEW_MODE_ALLOWED
+    /* Operation mode selection: BOOT held during the boot window -> view mode (Wi-Fi file server) */
+    if (view_mode_requested())
+        view_mode_run(); // Never returns, flight tasks are never created
+#endif
 
     /* Create Queue */
     xEventQueue    = xQueueCreate(STATUS_QUEUE_SIZE, sizeof(status_event_t));
     xSDQueue       = xQueueCreate(SD_QUEUE_SIZE, sizeof(save_t));
     xLittleFSQueue = xQueueCreate(LITTLEFS_QUEUE_SIZE, sizeof(save_t));
     xLoraQueue     = xQueueCreate(LORA_QUEUE_SIZE, sizeof(send_t));
-    xB4LaunchQueue = xQueueCreate(B4LAUNCH_QUEUE_SIZE, sizeof(save_t));
-
-    /* Create Ring Buffer */
-    xSDRingBuf  = xRingbufferCreate(SD_RINGBUF_SIZE, RINGBUF_TYPE_BYTEBUF);
-    xLFSRingBuf = xRingbufferCreate(LFS_RINGBUF_SIZE, RINGBUF_TYPE_BYTEBUF);
 
     /* Create Mutex */
     xI2CSem = xSemaphoreCreateMutex();
@@ -32,7 +29,6 @@ void app_main(void) {
     /* Create Event Group */
     xInitEventGroup       = xEventGroupCreate();
     xNVSCounterEventGroup = xEventGroupCreate();
-    xFormatEventGroup     = xEventGroupCreate();
 
     /* Setup Tasks */
     xTaskCreatePinnedToCore(task_setup, "Setup", configMINIMAL_STACK_SIZE * 8, NULL, 10, NULL, 1);
