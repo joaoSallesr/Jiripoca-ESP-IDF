@@ -203,6 +203,7 @@ static esp_err_t setup_pyro(pyro_channel_t *ch) {
     return err;
 }
 
+/* ======================================= TEMP =======================================*/
 void task_event_check(void *pvParameters) {
     EventBits_t evt;
 
@@ -245,7 +246,7 @@ void task_setup(void *pvParameters) {
     if (err != ESP_OK)
         goto setup_error;
 
-    // TEMPORARIO
+    /* ======================================= TEMP =======================================*/
     atomic_fetch_or(&sys_flags_g, STATUS_INITIALIZED);
 
     EventBits_t init_bits = xEventGroupWaitBits(xInitEventGroup, SETUP_INIT, pdFALSE, pdTRUE, pdMS_TO_TICKS(SETUP_TIMEOUT_MS));
@@ -256,8 +257,6 @@ void task_setup(void *pvParameters) {
     } else {
         goto setup_error;
     }
-
-    // Formatting and file management moved to view mode (see view/view.c)
 
     vTaskDelete(NULL);
 
@@ -270,6 +269,7 @@ setup_error:
 }
 
 // task_buzzer_led blinks LED and beeps buzzer to indicate status
+// Centralizar todas as operações com buzzer_led nela ====================================
 void task_buzzer_led(void *pvParameters) {
     while (true) {
         bool landed = (atomic_load(&data_g.flight_state) == STATE_LANDED);

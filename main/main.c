@@ -5,7 +5,7 @@ static const char *TAG_MAIN = "Main";
 #define STATUS_QUEUE_SIZE   20
 #define SD_QUEUE_SIZE       80
 #define LITTLEFS_QUEUE_SIZE 80
-#define LORA_QUEUE_SIZE     1   // Overwrite queue
+#define LORA_QUEUE_SIZE     1 // Overwrite queue
 
 void app_main(void) {
     ESP_LOGI(TAG_MAIN, "Starting main application");

@@ -232,13 +232,13 @@ void task_flight_control(void *pvParameters) {
         }
 
         case STATE_LANDED: {
-
+            // =====================================================
             break;
         }
 
         case STATE_FATAL: {
             ESP_LOGE(TAG_FLIGHT, "Fatal Error detected");
-
+            // =====================================================
             break;
         }
 
