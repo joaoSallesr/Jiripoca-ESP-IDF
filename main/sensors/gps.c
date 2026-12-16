@@ -123,10 +123,9 @@ static inline void ubx_epoch_post(uint8_t bit, gps_sample_t *gps) {
         return;
     }
 
-    if (!altitude_calibration())
-        return;
-
-    gps->altitude = alt_cal.hmsl_m - alt_cal.mean;
+    // Position and fix don't depend on the calibration: they are always published with a 3D fix
+    bool calibrated = altitude_calibration();
+    gps->altitude   = calibrated ? alt_cal.hmsl_m - alt_cal.mean : 0.0f;
 
     portENTER_CRITICAL(&xGPSMutex);
     gps_sample_g.latitude     = gps->latitude;
@@ -137,7 +136,9 @@ static inline void ubx_epoch_post(uint8_t bit, gps_sample_t *gps) {
     gps_sample_g.fix          = gps->fix;
     portEXIT_CRITICAL(&xGPSMutex);
 
-    xTaskNotify(xTaskAcquire, GPS_BIT, eSetBits);
+    // The filter only uses GPS after its altitude is relative to the launch site
+    if (calibrated)
+        xTaskNotify(xTaskAcquire, GPS_BIT, eSetBits);
 }
 
 static inline void ubx_checksum(const uint8_t *frame, uint16_t len, uint8_t *ck_a, uint8_t *ck_b) {
